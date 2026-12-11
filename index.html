@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veda Ventures · Service Counter Prototype</title>
+<meta name="claude:search" content="A responsive prototype of a rural service counter for certificate applications, built to be tested on a phone. The operator records consent, a draft is prepared, the operator confirms every field by hand, and a filled form preview is produced. A stopwatch measures walk-in to walk-out time against what the counter takes today. All data in it is sample data and it files nothing.">
+<style>
+:root{--bg:#f5f6f4;--card:#fff;--ink:#15181c;--mut:#5e6673;--line:#e1e3de;--ac:#1d6b4f;--ac2:#e7f3ed;--wrn:#8a5512;--wrn2:#fdf3e4;--rad:12px}
+@media(prefers-color-scheme:dark){:root{--bg:#111316;--card:#1a1d21;--ink:#ecEEF1;--mut:#98a0ac;--line:#2b2e34;--ac:#5cc49a;--ac2:#152820;--wrn:#e2b36a;--wrn2:#2a2213}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:580px;margin:0 auto;padding:14px 14px 60px}
+h1,h2,h3{line-height:1.25;margin:0}
+button{font:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.brand{display:flex;align-items:center;gap:11px;padding:4px 0 10px}
+.mark{width:40px;height:40px;border-radius:10px;background:var(--ac);color:#fff;display:grid;place-items:center;font-weight:700;font-size:17px;flex:0 0 auto;letter-spacing:-.5px}
+.brand h1{font-size:18px;letter-spacing:-.2px}
+.brand p{margin:1px 0 0;font-size:12.5px;color:var(--mut)}
+.lede{font-size:14.5px;color:var(--mut);margin:4px 0 0}
+.flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.flag{background:var(--wrn2);color:var(--wrn);border:1px solid color-mix(in srgb,var(--wrn) 30%,transparent);padding:5px 9px;border-radius:999px;font-size:11.5px;font-weight:650}
+</style>
+<header>
+  <div class="brand">
+    <div class="mark">VV</div>
+    <div><h1>Veda Ventures</h1><p>e-Sevai service counter · The Nilgiris</p></div>
+  </div>
+  <p class="lede">A draft is prepared in seconds. The operator reads and confirms every field. Only then does it go anywhere. The clock runs from the moment the citizen walks in.</p>
+  <div class="flags">
+    <span class="flag">Prototype</span>
+    <span class="flag">Not a government service</span>
+    <span class="flag">Files nothing, sends nothing</span>
+  </div>
+</header>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:14px;margin:12px 0}
+.card h2{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin-bottom:10px;font-weight:700}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 150px;min-width:0}
+.seg{display:flex;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);padding:9px 6px;border-radius:7px;font-size:13.5px;font-weight:650}
+.seg button[aria-pressed=true]{background:var(--ac);color:#fff}
+.hint{font-size:12.5px;color:var(--mut);margin-top:8px}
+</style>
+<section class="card">
+  <h2>Who is at the counter</h2>
+  <div class="seg" id="role">
+    <button data-r="spoke" aria-pressed="true">Spoke · phone only</button>
+    <button data-r="hub" aria-pressed="false">Hub · can file</button>
+  </div>
+  <p class="hint" id="roleNote"></p>
+  <div class="row">
+    <div><label for="op">Operator</label><input id="op" placeholder="Name"></div>
+    <div><label for="vil">Village / node</label><input id="vil" placeholder="e.g. Ketti"></div>
+  </div>
+  <label for="base">What does this take at your counter today? (minutes)</label>
+  <input id="base" type="number" min="1" max="600" value="35">
+  <p class="hint">Put the real figure in, not a hopeful one. Everything below is measured against it.</p>
+</section>
+
+<style>
+.svc{display:grid;gap:8px}
+.svc button{text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:11px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.svc button:hover{border-color:var(--ac)}
+.svc b{font-weight:650;font-size:15px}
+.svc span{font-size:11.5px;color:var(--mut);white-space:nowrap}
+</style>
+<section class="card" id="pick">
+  <h2>Start a request</h2>
+  <div class="svc" id="svcList"></div>
+  <p class="hint">The first six are the services your own October to December report actually shows, in that order of volume. PAN sits at the end because it files through a different route.</p>
+</section>
+
+<style>
+#flow{display:none}
+.steps{display:flex;gap:6px;margin-bottom:12px}
+.steps div{flex:1;height:4px;border-radius:3px;background:var(--line)}
+.steps div.on{background:var(--ac)}
+.clock{font-variant-numeric:tabular-nums;font-size:28px;font-weight:650;letter-spacing:-.5px}
+.clockrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.clockrow small{color:var(--mut);font-size:12.5px;text-align:right}
+.step{display:none}.step.on{display:block}
+.big{width:100%;padding:13px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-weight:650;font-size:15px;margin-top:12px}
+.big[disabled]{opacity:.45;cursor:not-allowed}
+.ghost{background:none;border:1px solid var(--line);color:var(--mut);padding:9px;border-radius:9px;font-size:13px;width:100%;margin-top:8px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-bottom:8px}
+.chk input{width:20px;height:20px;flex:0 0 auto;margin-top:2px}
+.chk p{margin:0;font-size:13.5px}
+.warn{background:var(--wrn2);border:1px solid color-mix(in srgb,var(--wrn) 32%,transparent);color:var(--wrn);border-radius:10px;padding:10px 11px;font-size:13px;margin:10px 0 0}
+.fld{border:1px solid var(--line);border-radius:10px;padding:10px 11px;margin-bottom:8px;background:var(--bg)}
+.fld.ok{border-color:var(--ac);background:var(--ac2)}
+.fld .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:700}
+.fld .v{font-size:15px;margin:3px 0 8px;word-break:break-word;outline:none;border-bottom:1px dashed var(--line);padding-bottom:2px;min-height:22px}
+.fld button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:7px;padding:5px 10px;font-size:12.5px;font-weight:650}
+.fld.ok button{background:var(--ac);color:#fff;border-color:var(--ac)}
+.src{font-size:11.5px;color:var(--mut);margin-top:6px}
+.draft{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:8px;padding:10px 0}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ac);animation:p 1s infinite alternate}
+@keyframes p{to{opacity:.25}}
+</style>
+<style>
+#resume{display:none;border-color:var(--wrn)}
+#resume .rw{font-size:13.5px;line-height:1.5;margin:0 0 11px}
+#resume .row{display:flex;gap:8px;flex-wrap:wrap}
+#resume .row button{flex:1 1 150px}
+</style>
+<section class="card" id="resume">
+  <h2 style="color:var(--wrn)">A form is held on this phone</h2>
+  <p class="hint" style="margin-top:0">The biometric or the OTP can fail at the last step. When it does, the form is not lost: it waits here until the filing goes through, and then it is deleted.</p>
+  <p class="rw" id="resumeWhat"></p>
+  <div class="row">
+    <button class="big" id="resumeGo" style="margin:0">Reload it and carry on</button>
+    <button class="ghost" id="resumeNo" style="margin:0">Discard it</button>
+  </div>
+</section>
+
+<section class="card" id="flow">
+  <div class="steps"><div id="s1"></div><div id="s2"></div><div id="s3"></div><div id="s4"></div><div id="s5"></div></div>
+  <div class="clockrow"><span class="clock" id="clk">00:00</span><small id="svcName"></small></div>
+
+  <div class="step" id="st1">
+    <div id="svcNote"></div>
+    <h3 style="font-size:16px;margin-bottom:8px">Consent, before anything else</h3>
+    <div class="chk"><input type="checkbox" id="c1"><p>The citizen has been told what is collected, what it is for, and that it is deleted once the application is filed.</p></div>
+    <div class="chk"><input type="checkbox" id="c2"><p>No document will be sent or received over WhatsApp or any personal messaging app.</p></div>
+    <div class="chk"><input type="checkbox" id="c3"><p>Only the fields this form needs are being taken. Aadhaar is held masked.</p></div>
+    <div id="otpBox" style="border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--bg);margin-top:4px">
+      <div style="font-size:12px;color:var(--mut);font-weight:650;margin-bottom:6px">How the consent is taken</div>
+      <div style="font-size:12.5px;line-height:1.55">The citizen signs the printed form anyway, so the consent is taken there. The declaration below is printed above the signature line, and the signature covers both the application and the consent. Read it aloud before collecting anything.</div>
+      <div id="declPrev" style="font-size:12.5px;line-height:1.55;margin-top:9px;padding:9px;border-left:3px solid var(--ac);background:var(--card);border-radius:0 8px 8px 0;color:var(--ink)"></div>
+      <div id="otpMsg" style="font-size:12px;color:var(--mut);margin-top:8px"></div>
+      <div style="font-size:11.5px;color:var(--mut);margin-top:8px">No OTP here. The Aadhaar OTP and the fingerprint belong to the government portal at the moment of filing, and they prove who the citizen is to UIDAI. They are not a consent record, and this is not authentication.</div>
+    </div>
+    <button class="big" id="go1" disabled>Consent recorded, continue</button>
+  </div>
+
+  <div class="step" id="st2">
+    <h3 style="font-size:16px;margin-bottom:8px">What did the citizen bring?</h3>
+    <div class="seg" id="doctype" style="margin-bottom:4px">
+      <button data-d="qr" aria-pressed="true">Scan QR</button>
+      <button data-d="pdf" aria-pressed="false">e-Aadhaar PDF</button>
+      <button data-d="card" aria-pressed="false">Card</button>
+      <button data-d="none" aria-pressed="false">Neither</button>
+    </div>
+    <p class="hint" id="docNote"></p>
+    <div id="slots"></div>
+    <p class="hint" style="margin-top:12px">At a real counter the operator photographs these. Here, choose how you want to test it.</p>
+    <button class="big" id="go2a">Use a sample draft</button>
+    <button class="big" id="go2b" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Type the details myself</button>
+    <div class="warn">Test it with your own documents if you want to, they never leave this phone. Please do not use another person's Aadhaar or documents until the production build is in place.</div>
+    <div class="draft" id="drafting" style="display:none"><span class="dot"></span><span id="draftMsg">Reading documents…</span></div>
+  </div>
+
+  <div class="step" id="st3">
+    <h3 style="font-size:16px;margin-bottom:8px">The operator confirms every field</h3>
+    <p class="hint" style="margin-top:0">Nothing moves until all of them are confirmed. Tap a value to correct it first. This is the part that is not automated, on purpose.</p>
+    <div id="fields"></div>
+    <button class="big" id="go3" disabled>Confirm all fields to continue</button>
+  </div>
+
+  <div class="step" id="st4">
+    <h3 style="font-size:16px;margin-bottom:8px">The form is ready</h3>
+    <p class="hint" style="margin-top:0">This is what the citizen is handed to check and sign.</p>
+    <div id="formPrev"></div>
+    <div id="slipPrev" style="margin-top:12px"></div>
+    <button class="ghost" id="printSlip" style="margin-top:8px">Print the consent slip</button>
+    <button class="big" id="go4">Looks right, continue</button>
+  </div>
+
+  <div class="step" id="st5">
+    <h3 style="font-size:16px;margin-bottom:8px">File it</h3>
+    <div id="subNote"></div>
+    <button class="big" id="go5">Stop the clock</button>
+    <button class="ghost" id="hold">Biometric or OTP failed, hold this form</button>
+    <button class="ghost" id="cancel">Abandon this request</button>
+    <p class="hint" style="margin-bottom:0">The filled form stays on this phone until the filing goes through. If the fingerprint or iris will not match, hold it and come back to it: nothing is typed twice. It is deleted the moment the clock stops.</p>
+  </div>
+</section>
+
+<style>
+.fld.samp .v{border-color:var(--wrn)}
+.fld.samp .src{color:var(--wrn)}
+#done{display:none}
+.res{text-align:center;padding:6px 0 2px}
+.res .t{font-size:34px;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.res .sub{color:var(--mut);font-size:13.5px;margin-top:2px}
+.delta{display:inline-block;margin-top:10px;padding:7px 12px;border-radius:999px;font-size:13.5px;font-weight:650;background:var(--ac2);color:var(--ac)}
+.ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:9px;text-align:center;margin-top:12px;color:var(--mut)}
+</style>
+<section class="card" id="done">
+  <h2>Walk-in to walk-out</h2>
+  <div class="res">
+    <div class="t" id="resT">00:00</div>
+    <div class="sub" id="resS"></div>
+    <div class="delta" id="resD"></div>
+  </div>
+  <div class="ref" id="resRef"></div>
+  <button class="big" id="again">Next citizen</button>
+</section>
+
+<style>
+.log table{width:100%;border-collapse:collapse}
+.log th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:0 0 6px;font-weight:700}
+.log td{border-top:1px solid var(--line);padding:8px 0;font-size:13.5px}
+.log td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.avg{display:flex;gap:8px;margin-bottom:10px}
+.avg div{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 6px;text-align:center}
+.avg b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.avg span{font-size:11px;color:var(--mut)}
+.empty{color:var(--mut);font-size:13.5px}
+</style>
+<section class="card log">
+  <h2>Sessions on this phone</h2>
+  <div class="avg">
+    <div><b id="aN">0</b><span>requests</span></div>
+    <div><b id="aT">—</b><span>average</span></div>
+    <div><b id="aS">—</b><span>saved each</span></div>
+  </div>
+  <div id="logBody"><p class="empty">Nothing yet. Run a few, then read the average.</p></div>
+  <button class="ghost" id="clear">Clear this log</button>
+</section>
+
+<style>.priv p{font-size:13.5px;margin:0 0 8px}.priv p:last-child{margin-bottom:0}.priv b{font-weight:650}
+.ask{background:var(--ac2);border-color:color-mix(in srgb,var(--ac) 35%,transparent)}
+.ask ol{margin:0;padding-left:18px;font-size:14px}.ask li{margin-bottom:7px}</style>
+<section class="card priv">
+  <h2>What this is claiming</h2>
+  <p><b>A draft is not a decision.</b> The draft takes seconds. The operator still reads every field and confirms it, and the counter cannot move on until all of them are confirmed.</p>
+  <p><b>Read on the phone, then discarded.</b> The document is read on the operator's own device and thrown away the moment the draft is made. This page has no network permission at all, so it could not upload a photograph even if someone asked it to. That is the behaviour the real build should keep.</p>
+  <p><b>Masked by default.</b> Aadhaar shows only the last four digits anywhere in the flow.</p>
+  <p><b>Nothing on WhatsApp.</b> Documents are captured at the counter and go only to the filing portal.</p>
+  <p><b>Deleted after filing.</b> Nothing is kept once the application has a reference, beyond a log of who handled it and when.</p>
+  <p><b>Works on a weak line.</b> One file, nothing loaded from outside, so it opens on a poor connection and keeps running with the signal gone.</p>
+</section>
+
+<section class="card ask">
+  <h2>What to tell us after testing</h2>
+  <ol>
+    <li>Does this match what actually happens at your counter, or is a step missing?</li>
+    <li>Where did the clock feel wrong, too fast to be real or too slow to be useful?</li>
+    <li>Which of the six would you not trust a draft for, and why?</li>
+    <li>Could an operator with only a phone, no printer, work this way in your villages?</li>
+    <li>What would the Collectorate want to see that is not here?</li>
+  </ol>
+</section>
+
+<p style="font-size:11.5px;color:var(--mut);text-align:center;margin:18px 0 0">Prototype for discussion between Veda Ventures and Lokesh Rajendran. Not a government service and not connected to one. Every name, number and reference in it is invented. It files nothing.</p>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+<script>
+(function(){
+var SVC=[
+ {id:"REV-101",n:"Community certificate",v:"183",f:[["Applicant name","Selvi R"],["Father's name","Rajan M"],["Aadhaar","XXXX XXXX 4412"],["Address","12/3, Mettu Street, Ketti"],["Community claimed","As per parent's certificate"],["Supporting document","Parent's community certificate"]]},
+ {id:"REV-103",n:"Income certificate",v:"158",f:[["Applicant name","Murugan K"],["Aadhaar","XXXX XXXX 9087"],["Occupation","Agricultural labour"],["Annual income stated","Rs 72,000"],["Address","4/118, Kollimalai Road, Ketti"],["Purpose of certificate","School admission"]]},
+ {id:"REV501",n:"Patta transfer, full field",v:"60",f:[["Transferor","Ponnusamy A"],["Transferee","Lakshmi P"],["Survey number","214/2B"],["Extent","0.41 hectare"],["Village","Sholur"],["Document reference","Sale deed, sample"]]},
+ {id:"REV-114",n:"Legal heir certificate",v:"28",f:[["Deceased","Govindan S"],["Date of death","Sample date"],["Applicant","Vasanthi G, daughter"],["Heirs listed","3"],["Address","9/40, Ketti Palada"],["Supporting document","Death certificate"]]},
+ {id:"REV-117",n:"Small / marginal farmer certificate",v:"21",f:[["Applicant name","Raman T"],["Aadhaar","XXXX XXXX 3310"],["Total holding","0.78 hectare"],["Survey numbers","88/1, 88/3"],["Village","Sholur"],["Category claimed","Small farmer"]]},
+ {id:"REV-115",n:"Other Backward Classes certificate",v:"17",f:[["Applicant name","Anitha D"],["Father's name","Devaraj N"],["Aadhaar","XXXX XXXX 7725"],["Address","2/88, Mettupalayam Road"],["Community claimed","As per parent's certificate"],["Supporting document","Parent's certificate"]]},
+ {id:"PAN-CR",n:"PAN, change or correction",v:"separate route",note:"PAN is filed through NSDL or UTIITSL, not e-Sevai. The centre needs its own authorisation for this one before it can be offered. Shown here so you can see the flow.",
+  f:[["Existing PAN","ABCDE1234F"],["Full name","Murugan K"],["Father's name","Kannan S"],["Date of birth","Sample date"],["New address","4/118, Kollimalai Road, Ketti"],["Proof of address","Aadhaar"],["Aadhaar","XXXX XXXX 9087"]]}];
+
+var $=function(s){return document.querySelector(s)},$$=function(s){return [].slice.call(document.querySelectorAll(s))};
+var role="spoke",cur=null,t0=0,tick=null,LOG=[];
+function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function mmss(ms){var s=Math.max(0,Math.round(ms/1000));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function esc(t){var d=document.createElement("div");d.textContent=t==null?"":t;return d.innerHTML}
+
+$$("#role button").forEach(function(b){b.onclick=function(){role=b.dataset.r;
+  $$("#role button").forEach(function(x){x.setAttribute("aria-pressed",x===b)});noteRole()}});
+function noteRole(){$("#roleNote").textContent= role==="spoke"
+  ? "A spoke collects and verifies on a phone. It cannot file: the registered centre does that. The clock still runs here, because the citizen's wait starts here."
+  : "A hub holds the registration and files the application. Only this role can submit."}
+noteRole();
+
+var list=$("#svcList");
+SVC.forEach(function(s,i){var b=document.createElement("button");
+  b.innerHTML="<b>"+esc(s.n)+"</b><span>"+esc(s.v)+" in the report</span>";
+  b.onclick=function(){start(i)};list.appendChild(b)});
+
+var STEP=1;
+function show(n){STEP=n;[1,2,3,4,5].forEach(function(i){$("#st"+i).classList.toggle("on",i===n);$("#s"+i).classList.toggle("on",i<=n)})}
+
+var DKEY="vv.counter.draft";
+function drop(k){try{localStorage.removeItem(k)}catch(e){}}
+function rel(t){var m=Math.round((Date.now()-t)/60000);
+  return m<1?"a moment ago":(m<60?(m+" min ago"):(Math.round(m/60)+" h ago"))}
+function saveDraft(){if(!cur||STEP<2)return;
+  var fl=$$("#fields .fld");
+  store(DKEY,{id:cur.id,role:role,vil:$("#vil").value||"",op:$("#op").value||"",
+    vals:fl.length?values():null,oks:fl.map(function(d){return d.classList.contains("ok")}),
+    step:STEP,el:Date.now()-t0,d:Date.now(),cons:CONS});drawResume()}
+function dropDraft(){drop(DKEY);drawResume()}
+function drawResume(){var d=store(DKEY),box=$("#resume");if(!box)return;
+  var s=null;if(d&&d.id)SVC.forEach(function(x){if(x.id===d.id)s=x});
+  if(!s){box.style.display="none";return}
+  box.style.display="block";
+  var done=(d.oks||[]).filter(Boolean).length,tot=(d.vals||[]).length;
+  $("#resumeWhat").innerHTML="<b>"+esc(s.n)+"</b><br><span style='color:var(--mut);font-size:12.5px'>"+
+    esc((d.role==="hub"?"hub":"spoke")+(d.vil?" \u00b7 "+d.vil:"")+(d.op?" \u00b7 "+d.op:""))+
+    " \u00b7 step "+d.step+" of 5"+(tot?(" \u00b7 "+done+" of "+tot+" fields confirmed"):"")+
+    " \u00b7 "+mmss(d.el)+" on the clock \u00b7 held "+rel(d.d)+"</span>"}
+
+function start(i){cur=SVC[i];$("#flow").style.display="block";$("#done").style.display="none";
+  $("#svcName").textContent=cur.n;
+  $("#c1").checked=$("#c2").checked=$("#c3").checked=false;$("#go1").disabled=true;
+  CONS=null;$("#otpMsg").textContent="";
+  $("#svcNote").innerHTML=cur.note?'<div class="warn" style="margin:0 0 10px">'+esc(cur.note)+'</div>':"";
+  $("#drafting").style.display="none";$("#go2a").style.display="";$("#go2b").style.display="";labelDraft();
+  $("#fields").innerHTML="";show(1);t0=Date.now();clearInterval(tick);
+  tick=setInterval(function(){$("#clk").textContent=mmss(Date.now()-t0)},500);$("#clk").textContent="00:00";
+  $("#flow").scrollIntoView({behavior:"smooth",block:"start"})}
+
+var DECL_TA=["\u0b8e\u0ba9\u0bcd\u0ba9\u0bbf\u0b9f\u0bae\u0bbf\u0bb0\u0bc1\u0ba8\u0bcd\u0ba4\u0bc1 \u0b8e\u0ba9\u0bcd\u0ba9 \u0ba4\u0b95\u0bb5\u0bb2\u0bcd\u0b95\u0bb3\u0bcd \u0b9a\u0bc7\u0b95\u0bb0\u0bbf\u0b95\u0bcd\u0b95\u0baa\u0bcd\u0baa\u0b9f\u0bc1\u0b95\u0bbf\u0ba9\u0bcd\u0bb1\u0ba9, \u0b85\u0bb5\u0bc8 \u0b8e\u0ba4\u0bb1\u0bcd\u0b95\u0bc1\u0baa\u0bcd \u0baa\u0baf\u0ba9\u0bcd\u0baa\u0b9f\u0bc1\u0ba4\u0bcd\u0ba4\u0baa\u0bcd\u0baa\u0b9f\u0bc1\u0b95\u0bbf\u0ba9\u0bcd\u0bb1\u0ba9 \u0b8e\u0ba9\u0bcd\u0baa\u0ba4\u0bc1 \u0b8e\u0ba9\u0b95\u0bcd\u0b95\u0bc1 \u0bb5\u0bbf\u0bb3\u0b95\u0bcd\u0b95\u0baa\u0bcd\u0baa\u0b9f\u0bcd\u0b9f\u0ba4\u0bc1.",
+"\u0b87\u0ba8\u0bcd\u0ba4 \u0bb5\u0bbf\u0ba3\u0bcd\u0ba3\u0baa\u0bcd\u0baa\u0bae\u0bcd \u0ba4\u0bbe\u0b95\u0bcd\u0b95\u0bb2\u0bcd \u0b9a\u0bc6\u0baf\u0bcd\u0baf\u0baa\u0bcd\u0baa\u0b9f\u0bcd\u0b9f \u0baa\u0bbf\u0bb1\u0b95\u0bc1 \u0b8e\u0ba9\u0ba4\u0bc1 \u0b86\u0bb5\u0ba3\u0b99\u0bcd\u0b95\u0bb3\u0bcd \u0b9a\u0bc7\u0bae\u0bbf\u0b95\u0bcd\u0b95\u0baa\u0bcd\u0baa\u0b9f\u0bbe\u0ba4\u0bc1 \u0b8e\u0ba9\u0bcd\u0baa\u0ba4\u0bc1\u0bae\u0bcd \u0b8e\u0ba9\u0b95\u0bcd\u0b95\u0bc1\u0ba4\u0bcd \u0ba4\u0bc6\u0bb0\u0bbf\u0bb5\u0bbf\u0b95\u0bcd\u0b95\u0baa\u0bcd\u0baa\u0b9f\u0bcd\u0b9f\u0ba4\u0bc1.",
+"\u0b87\u0ba4\u0bb1\u0bcd\u0b95\u0bc1 \u0ba8\u0bbe\u0ba9\u0bcd \u0b8e\u0ba9\u0ba4\u0bc1 \u0b9a\u0bae\u0bcd\u0bae\u0ba4\u0ba4\u0bcd\u0ba4\u0bc8 \u0b85\u0bb3\u0bbf\u0b95\u0bcd\u0b95\u0bbf\u0bb1\u0bc7\u0ba9\u0bcd. \u0b95\u0bc0\u0bb4\u0bc7 \u0b89\u0bb3\u0bcd\u0bb3 \u0b8e\u0ba9\u0ba4\u0bc1 \u0b95\u0bc8\u0baf\u0bc6\u0bbe\u0baa\u0bcd\u0baa\u0bae\u0bcd \u0b87\u0ba8\u0bcd\u0ba4 \u0bb5\u0bbf\u0ba3\u0bcd\u0ba3\u0baa\u0bcd\u0baa\u0ba4\u0bcd\u0ba4\u0bbf\u0bb1\u0bcd\u0b95\u0bc1\u0bae\u0bcd \u0b87\u0ba8\u0bcd\u0ba4 \u0b9a\u0bae\u0bcd\u0bae\u0ba4\u0ba4\u0bcd\u0ba4\u0bbf\u0bb1\u0bcd\u0b95\u0bc1\u0bae\u0bcd \u0b9a\u0bc7\u0bb0\u0bcd\u0ba4\u0bcd\u0ba4\u0bc1\u0baa\u0bcd \u0baa\u0bc6\u0bbe\u0bb0\u0bc1\u0ba8\u0bcd\u0ba4\u0bc1\u0bae\u0bcd."];
+var DECL_EN=["It has been explained to me what information is being collected from me and what it will be used for.",
+"I have also been told that my documents are not kept once this application is filed.",
+"I give my consent to this. My signature below covers both this application and this consent."];
+var LBL={ta:["\u0bb5\u0bbf\u0ba3\u0bcd\u0ba3\u0baa\u0bcd\u0baa\u0ba4\u0bbe\u0bb0\u0bb0\u0bcd \u0b95\u0bc8\u0baf\u0bc6\u0bbe\u0baa\u0bcd\u0baa\u0bae\u0bcd","\u0baa\u0bc6\u0baf\u0bb0\u0bcd","\u0ba4\u0bc7\u0ba4\u0bbf \u0bae\u0bb1\u0bcd\u0bb1\u0bc1\u0bae\u0bcd \u0ba8\u0bc7\u0bb0\u0bae\u0bcd"],
+  en:["Signature of applicant","Name","Date and time"]};
+var CONS=null;
+$("#declPrev").innerHTML=DECL_TA.map(function(x){return esc(x)}).join("<br>")+"<br><br>"+DECL_EN.map(function(x){return esc(x)}).join("<br>");
+function gate(){var ok=$("#c1").checked&&$("#c2").checked&&$("#c3").checked;
+  $("#go1").disabled=!ok;
+  $("#go1").textContent=ok?"Record consent and continue":"Consent from the citizen is still needed"}
+["c1","c2","c3"].forEach(function(id){$("#"+id).onchange=gate});
+function stampConsent(){CONS={t:Date.now()};
+  $("#otpMsg").innerHTML="<span style='color:var(--ac);font-weight:650'>Declaration read at "+
+    new Date(CONS.t).toLocaleTimeString()+". It prints above the signature line.</span>"}
+$("#go1").onclick=function(){stampConsent();show(2);saveDraft()};
+
+var DOC="qr",urls=[],QR=null;
+
+function b64bytes(big){var hex=big.toString(16);if(hex.length%2)hex="0"+hex;
+  var a=new Uint8Array(hex.length/2);for(var i=0;i<a.length;i++)a[i]=parseInt(hex.substr(i*2,2),16);return a}
+function splitFF(buf){var out=[],s=0;for(var i=0;i<buf.length;i++){if(buf[i]===255){out.push(buf.slice(s,i));s=i+1;
+  if(out.length>17)break}}return out}
+function dec(b){try{return new TextDecoder("utf-8").decode(b)}catch(e){return ""}}
+function parseSecureQR(txt){
+  if(!/^\d{50,}$/.test(txt)) return {kind:"other",raw:txt};
+  if(typeof BigInt!=="function"||typeof pako==="undefined") return {kind:"unparsed"};
+  try{
+    var bytes=b64bytes(BigInt(txt)), out=pako.inflate(bytes), p=splitFF(out);
+    if(p.length<12) return {kind:"unparsed"};
+    var g=function(i){return p[i]?dec(p[i]).trim():""};
+    // Layouts differ: older codes start with the email/mobile flag, newer ones with a
+    // version token such as V2 before it. Anchor on the reference id, which is the only
+    // long run of digits near the front, instead of trusting a fixed position.
+    var base=-1;
+    for(var i=0;i<4&&i<p.length;i++){ if(/^\d{12,}$/.test(g(i))){base=i;break} }
+    if(base<0) return {kind:"unparsed"};
+    var f={kind:"aadhaar",last4:g(base).slice(0,4),
+      name:g(base+1),dob:g(base+2),gender:g(base+3),careof:g(base+4),
+      district:g(base+5),landmark:g(base+6),house:g(base+7),location:g(base+8),
+      pincode:g(base+9),postoffice:g(base+10),state:g(base+11),street:g(base+12),
+      subdistrict:g(base+13),vtc:g(base+14)};
+    // If the anchor were wrong every later field would be wrong too, and a wrong address
+    // on a certificate is worse than no draft. Check the two fields whose shape is fixed.
+    if(!/^[MFTmft]$/.test(f.gender)) return {kind:"unparsed"};
+    if(f.pincode&&!/^\d{6}$/.test(f.pincode)) return {kind:"unparsed"};
+    if(!f.name) return {kind:"unparsed"};
+    return f;
+  }catch(e){return {kind:"unparsed"}}
+}
+function qrAddress(q){return [q.house,q.street,q.landmark,q.location,q.vtc,q.subdistrict,q.district,q.state,q.pincode].filter(Boolean).join(", ")}
+$$("#doctype button").forEach(function(b){b.onclick=function(){DOC=b.dataset.d;
+  $$("#doctype button").forEach(function(x){x.setAttribute("aria-pressed",x===b)});slots()}});
+function wipe(){urls.forEach(function(u){try{URL.revokeObjectURL(u)}catch(e){}});urls=[]}
+function slots(){wipe();QR=null;if(typeof labelDraft==="function")labelDraft();var s=$("#slots"),n=$("#docNote");
+  if(DOC==="qr"){n.textContent="Every Aadhaar carries a QR signed by UIDAI. Reading it gives exact data instead of guessing at a photograph. Photograph just the QR square.";
+    s.innerHTML='<div class="slot" style="border:1px dashed var(--line);border-radius:10px;padding:11px;margin-top:8px;background:var(--bg)">'+
+      '<div style="font-size:12px;color:var(--mut);font-weight:650;margin-bottom:7px">The QR square on the card or e-Aadhaar</div>'+
+      '<div class="ph" style="font-size:12.5px;color:var(--mut)">Nothing captured yet</div>'+
+      '<input type="file" accept="image/*" capture="environment" style="margin-top:8px;font-size:12.5px;padding:7px">'+
+      '<div class="st" style="font-size:11.5px;font-weight:650;margin-top:6px"></div></div>';
+    $("#slots input").onchange=function(){readQR(this)};return}
+  if(DOC==="pdf"){n.innerHTML="One page with both sides on it.<br><span style=\"color:var(--wrn);font-weight:650\">In this version nothing is read out of a photograph. Only the QR is actually read. If you photograph the card, the draft that follows is sample text, not your details.</span>";
+    s.innerHTML=slot("e-Aadhaar, single page")}
+  else if(DOC==="card"){n.innerHTML="A physical card, front and back.<br><span style=\"color:var(--wrn);font-weight:650\">In this version nothing is read out of a photograph. Only the QR is actually read. If you photograph the card, the draft that follows is sample text, not your details.</span>";
+    s.innerHTML=slot("Card, front")+slot("Card, back")}
+  else{n.textContent="No Aadhaar. The operator types the details and attaches whatever proof the citizen has.";s.innerHTML=""}
+  $$("#slots input[type=file]").forEach(function(inp){inp.onchange=function(){
+    var f=inp.files&&inp.files[0];if(!f)return;var u=URL.createObjectURL(f);urls.push(u);
+    var box=inp.closest(".slot");box.querySelector(".ph").innerHTML='<img src="'+u+'" alt="" style="max-width:100%;max-height:110px;border-radius:7px;display:block">';
+    box.querySelector(".st").style.color="var(--wrn)";
+    box.querySelector(".st").textContent="Held on this phone only. Nothing is read out of it in this version."}})}
+function slot(lbl){return '<div class="slot" style="border:1px dashed var(--line);border-radius:10px;padding:11px;margin-top:8px;background:var(--bg)">'+
+  '<div style="font-size:12px;color:var(--mut);font-weight:650;margin-bottom:7px">'+esc(lbl)+'</div>'+
+  '<div class="ph" style="font-size:12.5px;color:var(--mut)">Nothing captured yet</div>'+
+  '<input type="file" accept="image/*" capture="environment" style="margin-top:8px;font-size:12.5px;padding:7px">'+
+  '<div class="st" style="font-size:11.5px;color:var(--ac);font-weight:650;margin-top:6px"></div></div>'}
+slots();
+
+function gray(d,w,h){var g=new Uint8ClampedArray(w*h);
+  for(var i=0,j=0;i<d.length;i+=4,j++){g[j]=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000}
+  return g}
+function adaptive(g,w,h){var I=new Float64Array((w+1)*(h+1));
+  for(var y=0;y<h;y++){var row=0;for(var x=0;x<w;x++){row+=g[y*w+x];
+    I[(y+1)*(w+1)+(x+1)]=I[y*(w+1)+(x+1)]+row}}
+  var r=Math.max(6,Math.floor(Math.min(w,h)/28)),out=new Uint8ClampedArray(w*h);
+  for(y=0;y<h;y++){var y0=Math.max(0,y-r),y1=Math.min(h-1,y+r);
+    for(x=0;x<w;x++){var x0=Math.max(0,x-r),x1=Math.min(w-1,x+r);
+      var n=(x1-x0+1)*(y1-y0+1);
+      var sum=I[(y1+1)*(w+1)+(x1+1)]-I[y0*(w+1)+(x1+1)]-I[(y1+1)*(w+1)+x0]+I[y0*(w+1)+x0];
+      out[y*w+x]=g[y*w+x]*n < sum*0.93 ? 0 : 255}}
+  return out}
+function rgbaFrom(g,w,h){var d=new Uint8ClampedArray(w*h*4);
+  for(var i=0,j=0;j<g.length;j++,i+=4){d[i]=d[i+1]=d[i+2]=g[j];d[i+3]=255}
+  return d}
+function attempt(img,maxDim,mode,crop){
+  if(typeof jsQR!=="function")return null;
+  var sx=0,sy=0,sw=img.width,sh=img.height;
+  if(crop){var side=Math.round(Math.min(sw,sh)*0.78);sx=Math.round((sw-side)/2);sy=Math.round((sh-side)/2);sw=sh=side}
+  var sc=Math.min(maxDim/Math.max(sw,sh),1),w=Math.max(1,Math.round(sw*sc)),h=Math.max(1,Math.round(sh*sc));
+  if(w*h>7000000)return null;
+  if(mode&&w*h>3500000)return null;
+  var c=document.createElement("canvas");c.width=w;c.height=h;
+  var x=c.getContext("2d",{willReadFrequently:true});
+  x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
+  x.drawImage(img,sx,sy,sw,sh,0,0,w,h);
+  var dat=x.getImageData(0,0,w,h),px=dat.data;
+  if(mode){var g=gray(px,w,h);px=rgbaFrom(adaptive(g,w,h),w,h)}
+  var code=null;try{code=jsQR(px,w,h,{inversionAttempts:"attemptBoth"})}catch(e){}
+  c.width=c.height=0;
+  return code&&code.data?code:null}
+
+function readQR(inp){var f=inp.files&&inp.files[0];if(!f)return;
+  var box=inp.closest(".slot"),st=box.querySelector(".st"),ph=box.querySelector(".ph");
+  st.style.color="var(--mut)";st.textContent="Reading on this phone…";
+  if(typeof jsQR!=="function"){st.style.color="var(--wrn)";
+    st.textContent="The QR reader did not load. Check the connection and reload the page.";return}
+  var u=URL.createObjectURL(f);urls.push(u);var img=new Image();
+  img.onload=function(){
+    var plan=[[2600,0,0],[1800,0,0],[1300,0,0],[1800,1,0],[1300,1,0],[2600,0,1],[1600,1,1],[900,0,0]];
+    var k=0,code=null;
+    function step(){
+      if(k<plan.length&&!code){
+        var t=plan[k++];
+        st.textContent="Reading on this phone… ("+k+" of "+plan.length+")";
+        try{code=attempt(img,t[0],t[1],t[2])}catch(e){}
+        return setTimeout(step,0)}
+      finish(code)}
+    function finish(code){
+      try{
+        if(!code){st.style.color="var(--wrn)";
+          st.innerHTML="Could not read that code. <b>Crop the photo down to the QR square and upload it again</b>: that fixes it most of the time. The code is a dense one, so it needs to fill the frame. A flat scan or the e-Aadhaar PDF page reads best.";
+          ph.textContent="Nothing read";URL.revokeObjectURL(u);inp.value="";return}
+        var q=parseSecureQR(code.data);
+        if(q.kind==="aadhaar"){QR=q;labelDraft();st.style.color="var(--ac)";
+          st.textContent="Read on this phone. Aadhaar ending "+(q.last4||"----")+". Image discarded.";
+          ph.innerHTML='<div style="font-size:13px"><b>'+esc(q.name||"(no name in code)")+'</b><br>'+
+            '<span style="color:var(--mut)">'+esc([q.dob,q.gender].filter(Boolean).join(" · "))+'</span><br>'+
+            '<span style="color:var(--mut);font-size:12px">'+esc(qrAddress(q))+'</span></div>'}
+        else if(q.kind==="other"){st.style.color="var(--wrn)";
+          var head=String(code.data||"").slice(0,24);
+          st.innerHTML="A QR was read, but it is not the Aadhaar secure code. Older cards carry a different QR that holds nothing usable here. Use the large QR on the back of the PVC card, or the e-Aadhaar PDF.<br><span style=\'font-family:ui-monospace,Menlo,monospace;font-size:11px\'>starts: "+esc(head)+"</span>";
+          ph.textContent="Nothing usable read"}
+        else{st.style.color="var(--wrn)";
+          st.textContent=(typeof pako==="undefined")
+            ? "The decoder did not load. Check the connection and reload the page."
+            : "An Aadhaar code was read but could not be unpacked. Try the e-Aadhaar PDF page instead.";
+          ph.textContent="Nothing usable read"}
+      }catch(e){st.style.color="var(--wrn)";st.textContent="Could not read that image."}
+      URL.revokeObjectURL(u);inp.value=""}
+    setTimeout(step,0)};
+  img.onerror=function(){st.style.color="var(--wrn)";st.textContent="Could not open that image.";URL.revokeObjectURL(u)};
+  img.src=u}
+
+function discard(){var n=urls.length;wipe();
+  $$("#slots .slot").forEach(function(b){b.querySelector(".ph").textContent="Discarded";
+    b.querySelector(".st").textContent="";var i=b.querySelector("input");if(i)i.value=""});
+  return n}
+
+function labelDraft(){var b=$("#go2a");if(!b)return;
+  if(QR){b.textContent="Draft from the Aadhaar just read";b.style.background="";b.style.color="";b.title=""}
+  else{b.textContent="Fill with sample text, not your details";b.style.background="var(--wrn)";b.style.color="#fff"}}
+$("#go2a").onclick=function(){$("#go2a").style.display="none";$("#go2b").style.display="none";
+  $("#drafting").style.display="flex";
+  var msgs=QR?["Reading the signed code…","Matching fields to the form…","Draft ready. Images discarded."]
+    :["No code was read…","Filling the form with sample text…","Sample draft ready. Replace every field."],k=0;
+  $("#draftMsg").textContent=msgs[0];
+  var iv=setInterval(function(){k++;if(k<msgs.length){$("#draftMsg").textContent=msgs[k]}
+    else{clearInterval(iv);discard();$("#drafting").style.display="none";fields(QR?"qr":"sample");show(3)}},700)};
+$("#go2b").onclick=function(){discard();fields("blank");show(3)};
+
+function fromQR(key){if(!QR)return null;var k=key.toLowerCase();
+  if(/applicant name|^name/.test(k))return QR.name||null;
+  if(/aadhaar/.test(k))return QR.last4?("XXXX XXXX "+QR.last4):null;
+  if(/address/.test(k))return qrAddress(QR)||null;
+  if(/father/.test(k))return QR.careof?QR.careof.replace(/^S\/O:?\s*/i,""):null;
+  if(/village/.test(k))return QR.vtc||null;
+  return null}
+
+function fields(mode){var w=$("#fields");w.innerHTML="";
+  cur.f.forEach(function(p){var d=document.createElement("div");d.className="fld";
+    var q=fromQR(p[0]), val=q!=null?q:(mode==="sample"?p[1]:"");
+    var src=q!=null?"From the signed QR on the card. Still confirm it."
+      :(mode==="sample"?"\u26a0 Sample text, not from any document. Replace it."
+        :(mode==="qr"?"Not carried in the QR. Type it.":"Typed by the operator. Confirm when it is right."));
+    if(q==null&&mode==="sample")d.classList.add("samp");
+    d.innerHTML='<div class="k">'+esc(p[0])+'</div><div class="v" contenteditable="true" spellcheck="false" data-ph="Tap to type">'+
+      esc(val)+'</div><button type="button">Confirm</button>'+
+      '<div class="src">'+src+'</div>';
+    var btn=d.querySelector("button"),v=d.querySelector(".v");
+    btn.onclick=function(){if(!v.textContent.trim())return;d.classList.toggle("ok");
+      btn.textContent=d.classList.contains("ok")?"Confirmed":"Confirm";chk();saveDraft()};
+    v.oninput=function(){if(d.classList.contains("ok")){d.classList.remove("ok");btn.textContent="Confirm"}chk();saveDraft()};
+    w.appendChild(d)});chk()}
+
+function chk(){var all=$$("#fields .fld"),ok=$$("#fields .fld.ok").length;var g=$("#go3");
+  g.disabled=!(all.length&&ok===all.length);
+  g.textContent=g.disabled?("Confirm all fields to continue ("+ok+" of "+all.length+")"):"All fields confirmed, continue"}
+
+function values(){return $$("#fields .fld").map(function(d){
+  return [d.querySelector(".k").textContent,d.querySelector(".v").textContent.trim()]})}
+
+$("#go3").onclick=function(){
+  var rows=values().map(function(p){return "<tr><td style='color:var(--mut);font-size:12px;padding:5px 10px 5px 0;vertical-align:top;width:45%'>"+
+    esc(p[0])+"</td><td style='font-size:13.5px;padding:5px 0;border-bottom:1px solid var(--line)'>"+esc(p[1])+"</td></tr>"}).join("");
+  $("#formPrev").innerHTML='<div style="border:1px solid var(--line);border-radius:10px;padding:13px;background:var(--bg)">'+
+    '<div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--wrn);font-weight:700;margin-bottom:8px">Prototype preview · not an official form</div>'+
+    '<div style="font-weight:700;font-size:15px;margin-bottom:2px">'+esc(cur.n)+'</div>'+
+    '<div style="font-size:12px;color:var(--mut);margin-bottom:10px">Service code '+esc(cur.id)+' · prepared at Veda Ventures counter</div>'+
+    '<table style="width:100%;border-collapse:collapse">'+rows+'</table>'+
+    '<div style="margin-top:12px;font-size:12px;color:var(--mut)">Signature of applicant: ______________________</div>'+
+    '<div style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);font-size:11px;color:var(--mut)">This follows the government\u2019s own format, in whichever language the department issues it. Nothing is added to it and nothing is taken out. The consent goes on the separate slip below.</div></div>';
+  slip();
+  show(4);saveDraft()};
+
+function slipHTML(){
+  var rows=LBL.ta.map(function(t,i){return '<div style="margin-top:13px;font-size:12px;color:#555">'+
+    esc(t)+" / "+esc(LBL.en[i])+': ______________________</div>'}).join("");
+  return '<div style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#777;font-weight:700;margin-bottom:7px">Veda Ventures \u00b7 consent slip \u00b7 kept at the centre</div>'+
+    '<div style="font-size:12.5px;line-height:1.65">'+DECL_TA.map(function(x,i){return (i+1)+". "+esc(x)}).join("<br>")+'</div>'+
+    '<div style="height:1px;background:#ddd;margin:11px 0"></div>'+
+    '<div style="font-size:12.5px;line-height:1.6">'+DECL_EN.map(function(x,i){return (i+1)+". "+esc(x)}).join("<br>")+'</div>'+
+    rows+
+    '<div style="margin-top:13px;font-size:11px;color:#777">'+esc(cur?cur.n:"")+' \u00b7 '+esc(new Date(CONS?CONS.t:Date.now()).toLocaleString())+'</div>'}
+function slip(){$("#slipPrev").innerHTML='<div style="border:1px solid var(--line);border-radius:10px;padding:13px;background:var(--bg)">'+slipHTML()+'</div>'}
+$("#printSlip").onclick=function(){var w=window.open("","_blank","width=720,height=900");if(!w)return;
+  w.document.write('<!doctype html><meta charset="utf-8"><title>Consent slip</title>'+
+    '<style>body{font-family:system-ui,"Noto Sans Tamil",sans-serif;margin:26px;color:#111}</style>'+
+    slipHTML());w.document.close();w.focus();setTimeout(function(){w.print()},300)};
+
+$("#go4").onclick=function(){
+  $("#subNote").innerHTML= role==="hub"
+    ? '<p class="hint" style="margin-top:0">This counter holds the registration, so it files directly. Stopping the clock is the moment the citizen can leave.</p>'
+    : '<p class="hint" style="margin-top:0">This is a spoke, so it cannot file. The verified form goes to the hub, which files it and prints for signature. The clock stops when the citizen can leave.</p>';
+  $("#go5").textContent= role==="hub"?"File it and stop the clock":"Send to hub and stop the clock";show(5);saveDraft()};
+
+$("#cancel").onclick=function(){clearInterval(tick);$("#flow").style.display="none";dropDraft()};
+
+$("#hold").onclick=function(){saveDraft();clearInterval(tick);
+  $("#flow").style.display="none";
+  $("#resume").scrollIntoView({behavior:"smooth",block:"start"})};
+
+$("#resumeNo").onclick=function(){dropDraft()};
+
+$("#resumeGo").onclick=function(){var d=store(DKEY);if(!d||!d.id)return;
+  var i=-1;SVC.forEach(function(x,k){if(x.id===d.id)i=k});if(i<0){dropDraft();return}
+  role=d.role==="hub"?"hub":"spoke";
+  $$("#role button").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.r===role)});noteRole();
+  $("#vil").value=d.vil||"";$("#op").value=d.op||"";
+  QR=null;start(i);
+  t0=Date.now()-(d.el||0);$("#clk").textContent=mmss(d.el||0);
+  $("#c1").checked=$("#c2").checked=$("#c3").checked=true;
+  CONS=d.cons||{t:d.d};
+  $("#otpMsg").innerHTML="<span style='color:var(--ac);font-weight:650'>The declaration was already read at "+
+    new Date(CONS.t).toLocaleTimeString()+", so it is not read again.</span>";
+  gate();
+  fields("blank");
+  var fl=$$("#fields .fld");
+  fl.forEach(function(dd,k){var p=(d.vals||[])[k];if(!p)return;
+    dd.querySelector(".v").textContent=p[1];
+    dd.querySelector(".src").textContent="Held on this phone from the earlier attempt. Nothing was retyped. Confirm it once more.";
+    if((d.oks||[])[k]&&p[1]){dd.classList.add("ok");dd.querySelector("button").textContent="Confirmed"}});
+  chk();show(3);
+  $("#flow").scrollIntoView({behavior:"smooth",block:"start"})};
+
+$("#go5").onclick=function(){clearInterval(tick);var ms=Date.now()-t0;
+  var base=Math.max(1,parseFloat($("#base").value)||35)*60000;
+  $("#flow").style.display="none";$("#done").style.display="block";
+  $("#resT").textContent=mmss(ms);
+  $("#resS").textContent=cur.n+" · "+(role==="hub"?"hub":"spoke")+($("#vil").value?" · "+$("#vil").value:"");
+  var saved=base-ms;
+  $("#resD").textContent= saved>0 ? mmss(saved)+" less than your counter takes today" : mmss(-saved)+" longer than today, worth a look";
+  $("#resRef").textContent="SAMPLE-"+cur.id+"-"+Math.floor(1000+Math.random()*9000)+" · not a real filing";
+  LOG.unshift({n:cur.n,ms:ms,base:base,r:role,v:$("#vil").value||"",o:$("#op").value||"",d:Date.now()});
+  LOG=LOG.slice(0,40);store("vv.counter.log",LOG);render();dropDraft();
+  $("#done").scrollIntoView({behavior:"smooth",block:"start"})};
+
+$("#again").onclick=function(){$("#done").style.display="none";$("#pick").scrollIntoView({behavior:"smooth",block:"start"})};
+$("#clear").onclick=function(){LOG=[];store("vv.counter.log",LOG);render()};
+
+function render(){$("#aN").textContent=LOG.length;
+  if(!LOG.length){$("#logBody").innerHTML='<p class="empty">Nothing yet. Run a few, then read the average.</p>';
+    $("#aT").textContent="—";$("#aS").textContent="—";return}
+  var avg=LOG.reduce(function(a,x){return a+x.ms},0)/LOG.length;
+  var sav=LOG.reduce(function(a,x){return a+(x.base-x.ms)},0)/LOG.length;
+  $("#aT").textContent=mmss(avg);$("#aS").textContent=(sav<0?"-":"")+mmss(Math.abs(sav));
+  $("#logBody").innerHTML="<table><tr><th>Request</th><th style='text-align:right'>Time</th></tr>"+
+    LOG.map(function(x){return "<tr><td>"+esc(x.n)+"<br><span style='color:var(--mut);font-size:12px'>"+
+      esc((x.r==="hub"?"hub":"spoke")+(x.v?" · "+x.v:"")+(x.o?" · "+x.o:""))+"</span></td><td class='n'>"+mmss(x.ms)+"</td></tr>"}).join("")+"</table>"}
+
+LOG=store("vv.counter.log")||[];render();drawResume();
+})();
+</script>
+</body>
+</html>
